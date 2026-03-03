@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LogicLab &mdash; Propositional Logic Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Fira+Code:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">&#8866;</div>
+    <div><div class="logo-name">LogicLab</div><div class="logo-version">v1.0.0</div></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Workspace</div>
+    <div class="nav-item active" data-mode-nav="analyze"><span class="nav-icon">&#8862;</span> Analyzer <span class="nav-badge">4</span></div>
+    <div class="nav-item" data-mode-nav="equivalence"><span class="nav-icon">&#8801;</span> Equivalence</div>
+    <div class="nav-item" data-mode-nav="validity"><span class="nav-icon">&#8872;</span> Validity</div>
+    <div class="nav-item" data-mode-nav="cnf"><span class="nav-icon">&#8743;</span> CNF</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Session</div>
+    <div class="nav-item" id="btn-clear-history"><span class="nav-icon">&#128465;</span> Clear History</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="version-tag"><div class="status-dot"></div>No server &middot; runs offline</div>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Expression Analyzer</div>
+      <div class="topbar-sub">truth tables &middot; classification &middot; step-by-step</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="chip">&#9889; O(2&#8319;)</div>
+      <div class="chip">&#128274; offline</div>
+      <!-- Theme toggle -->
+      <button class="theme-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle light/dark mode">
+        <span class="theme-icon-dark">&#9790;</span>
+        <span class="theme-icon-light">&#9728;</span>
+        <span class="theme-label-dark">Dark</span>
+        <span class="theme-label-light">Light</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card" style="--card-accent:var(--accent)">
+        <div class="stat-label">Evaluations</div><div class="stat-value" id="stat-evals">0</div><div class="stat-sub">this session</div>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--green)">
+        <div class="stat-label">Tautologies</div><div class="stat-value" id="stat-taut">0</div><div class="stat-sub">always true</div>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--red)">
+        <div class="stat-label">Contradictions</div><div class="stat-value" id="stat-cont">0</div><div class="stat-sub">always false</div>
+      </div>
+      <div class="stat-card" style="--card-accent:var(--amber)">
+        <div class="stat-label">Variables</div><div class="stat-value" id="stat-vars">&mdash;</div><div class="stat-sub">last expression</div>
+      </div>
+    </div>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <div style="display:flex;flex-direction:column;gap:1.25rem">
+
+        <!-- Input card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="card-icon">&#9998;</div>Expression Input</div>
+            <div class="mode-tabs">
+              <button class="mode-tab active" data-mode="analyze">Analyze</button>
+              <button class="mode-tab" data-mode="equivalence">Equivalence</button>
+              <button class="mode-tab" data-mode="validity">Validity</button>
+              <button class="mode-tab" data-mode="cnf">CNF</button>
+            </div>
+          </div>
+          <div class="card-body">
+
+            <!-- Symbol toolbar — data-sym values use JS string, NOT HTML entities -->
+            <div class="symbol-toolbar" id="symbol-toolbar">
+              <span class="sym-group-label">Insert:</span>
+              <button class="sym-btn" data-sym="~" type="button">
+                <span class="sym-char">~</span><span class="sym-name">NOT</span>
+              </button>
+              <button class="sym-btn" data-sym=" & " type="button">
+                <span class="sym-char">&amp;</span><span class="sym-name">AND</span>
+              </button>
+              <button class="sym-btn" data-sym=" | " type="button">
+                <span class="sym-char">|</span><span class="sym-name">OR</span>
+              </button>
+              <button class="sym-btn" data-sym=" -> " type="button">
+                <span class="sym-char">&#8594;</span><span class="sym-name">IMPLIES</span>
+              </button>
+              <button class="sym-btn" data-sym=" <-> " type="button">
+                <span class="sym-char">&#8596;</span><span class="sym-name">IFF</span>
+              </button>
+              <button class="sym-btn" data-sym="(" type="button">
+                <span class="sym-char">(</span>
+              </button>
+              <button class="sym-btn" data-sym=")" type="button">
+                <span class="sym-char">)</span>
+              </button>
+              <button class="sym-btn" data-sym="T" type="button">
+                <span class="sym-char">T</span>
+              </button>
+              <button class="sym-btn" data-sym="F" type="button">
+                <span class="sym-char">F</span>
+              </button>
+            </div>
+
+            <!-- Panels -->
+            <div class="panel active" id="panel-analyze">
+              <div class="field">
+                <label class="field-label">Formula</label>
+                <div class="input-wrapper">
+                  <input id="i-analyze" class="expr-input" type="text"
+                    placeholder="(p -> q) &amp; p" spellcheck="false" autocomplete="off"/>
+                  <button class="run-btn" data-action="analyze" type="button">Evaluate &#8594;</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel" id="panel-equivalence">
+              <div class="field-row">
+                <div class="field"><label class="field-label">First Expression</label>
+                  <input id="i-eq1" class="expr-input" type="text" placeholder="p -> q" spellcheck="false" autocomplete="off"/></div>
+                <div class="field"><label class="field-label">Second Expression</label>
+                  <input id="i-eq2" class="expr-input" type="text" placeholder="~p | q" spellcheck="false" autocomplete="off"/></div>
+              </div>
+              <div><button class="run-btn" data-action="equivalence" type="button">Check Equivalence &#8594;</button></div>
+            </div>
+
+            <div class="panel" id="panel-validity">
+              <div class="field-row">
+                <div class="field"><label class="field-label">Premises <span style="opacity:.5;font-weight:400;text-transform:none">(one per line)</span></label>
+                  <textarea id="i-premises" class="expr-input expr-textarea"
+                    placeholder="p -> q&#10;p" spellcheck="false"></textarea></div>
+                <div class="field"><label class="field-label">Conclusion</label>
+                  <input id="i-conclusion" class="expr-input" type="text"
+                    placeholder="q" spellcheck="false" autocomplete="off"/></div>
+              </div>
+              <div><button class="run-btn" data-action="validity" type="button">Check Validity &#8594;</button></div>
+            </div>
+
+            <div class="panel" id="panel-cnf">
+              <div class="field">
+                <label class="field-label">Formula</label>
+                <div class="input-wrapper">
+                  <input id="i-cnf" class="expr-input" type="text"
+                    placeholder="p &lt;-&gt; q" spellcheck="false" autocomplete="off"/>
+                  <button class="run-btn" data-action="cnf" type="button">Convert &#8594;</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Output card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="card-icon">&#128202;</div>Results</div>
+            <div id="output-meta" style="font-size:.72rem;color:var(--text-muted);font-family:var(--font-mono)"></div>
+          </div>
+          <div class="card-body" id="output">
+            <div class="empty-state">
+              <div class="empty-icon">&#8866;</div>
+              <div class="empty-text">Enter a formula and click Evaluate<br/>Step-by-step results appear here</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right panel -->
+      <div class="right-panel">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="card-icon">&#128214;</div>Operator Reference</div></div>
+          <div class="card-body" style="padding:.85rem">
+            <div class="ref-grid">
+              <div class="ref-row"><div><div class="ref-sym">~p</div></div><div><div class="ref-desc">NOT</div><div class="ref-truth">~T=F, ~F=T</div></div></div>
+              <div class="ref-row"><div><div class="ref-sym">p &amp; q</div></div><div><div class="ref-desc">AND</div><div class="ref-truth">T only if both T</div></div></div>
+              <div class="ref-row"><div><div class="ref-sym">p | q</div></div><div><div class="ref-desc">OR</div><div class="ref-truth">F only if both F</div></div></div>
+              <div class="ref-row"><div><div class="ref-sym">p -&gt; q</div></div><div><div class="ref-desc">IMPLIES</div><div class="ref-truth">F only when T&rarr;F</div></div></div>
+              <div class="ref-row"><div><div class="ref-sym">p &lt;-&gt; q</div></div><div><div class="ref-desc">IFF</div><div class="ref-truth">T when same value</div></div></div>
+              <div class="ref-row"><div><div class="ref-sym">T / F</div></div><div><div class="ref-desc">Constants</div><div class="ref-truth">always true / false</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="card-icon">&#128337;</div>History</div>
+            <span id="history-count" style="font-size:.7rem;color:var(--text-muted);font-family:var(--font-mono)">0</span>
+          </div>
+          <div class="card-body" style="padding:.85rem">
+            <div class="history-list" id="history-list">
+              <div class="empty-state" style="padding:1.5rem">
+                <div class="empty-text" style="font-size:.72rem">No evaluations yet</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <span>&copy; 2026 Ayolela Vena.</span>
+    <span class="footer-sep">&middot;</span>
+    <span>Licensed under the <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener">MIT License</a>.</span>
+    <span class="footer-sep">&middot;</span>
+    <span class="footer-built">Built with LogicLab &mdash; Propositional Logic Engine</span>
+  </footer>
+
+</div><!-- /main -->
+
+<script type="module" src="app.js"></script>
+
+<!-- Symbol toolbar — plain script (not a module), runs after DOM parsed, guaranteed to work -->
+<script>
+(function() {
+  var activeInput = null;
+
+  document.addEventListener('focusin', function(e) {
+    if (e.target.classList.contains('expr-input')) {
+      activeInput = e.target;
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.sym-btn');
+    if (!btn) return;
+
+    var sym = btn.getAttribute('data-sym');
+    if (sym === null) return;
+
+    var target = activeInput || document.querySelector('.panel.active .expr-input');
+    if (!target) return;
+
+    var start = (typeof target.selectionStart === 'number') ? target.selectionStart : target.value.length;
+    var end   = (typeof target.selectionEnd   === 'number') ? target.selectionEnd   : target.value.length;
+
+    target.value = target.value.slice(0, start) + sym + target.value.slice(end);
+    var pos = start + sym.length;
+    target.focus();
+    requestAnimationFrame(function() { target.setSelectionRange(pos, pos); });
+
+    btn.style.transform = 'scale(0.82)';
+    setTimeout(function() { btn.style.transform = ''; }, 110);
+  });
+})();
+</script>
+
+<!-- Theme toggle — plain script -->
+<script>
+(function() {
+  var html  = document.documentElement;
+  var saved = localStorage.getItem('logiclab-theme');
+  if (saved) html.setAttribute('data-theme', saved);
+
+  var btn = document.getElementById('theme-toggle');
+  if (btn) {
+    btn.addEventListener('click', function() {
+      var next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('logiclab-theme', next);
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
